@@ -1,6 +1,6 @@
 # Clojure library benchmarks
 
-Simple benchmarks for 50 popular Clojure libraries. Each one does a small piece
+Simple benchmarks for 54 popular Clojure libraries. Each one does a small piece
 of the work that people use the library for: parsing JSON, matching a route,
 validating a map, querying a database. They measure implementations of Clojure,
 and versions of the libraries, on code that real programs run.
@@ -36,23 +36,39 @@ clojure -M:compare results/before.edn results/after.edn
 Run them on a quiet machine, and run twice before you believe a small
 difference.
 
+On Jolt, the `:jolt` alias adds the JDK classes that some of the libraries need:
+
+```sh
+jolt -M:jolt:bench
+jolt -M:jolt:check
+```
+
 ## Libraries
 
 | Area | Libraries |
 |---|---|
-| Data formats | cheshire, data.json, data.csv, nippy |
-| Web | ring-codec, ring-core, hiccup, selmer, clout, reitit, bidi, garden, markdown-clj, lambdaisland/uri, enlive, honeysql |
-| Parsing, printing and running code | instaparse, tools.reader, edamame, rewrite-clj, cljfmt, fipp, sci |
-| Validation and testing | schema, malli, spec, test.check |
-| Collections and data transformation | medley, specter, meander, core.match, plumbing, xforms, ordered, priority-map, data.avl, finger-tree, rrb-vector, core.cache, math.combinatorics, camel-snake-kebab, deep-diff2 |
-| Graphs, logic and databases | dependency, loom, datascript, core.logic, odoyle-rules |
-| Concurrency and systems | core.async, manifold, integrant |
+| Data formats | cheshire, data.json, data.csv, clojure-msgpack, bencode |
+| Web | ring-codec, ring-core, hiccup, selmer, clout, compojure, reitit, bidi, garden, markdown-clj, lambdaisland/uri, enlive, honeysql |
+| Parsing and running code | instaparse, tools.reader, edamame, rewrite-clj, cljfmt, sci |
+| Validation and testing | schema, malli, spec, spec-tools, expound, test.check |
+| Collections and data transformation | medley, meander, core.match, plumbing, xforms, ordered, priority-map, core.cache, core.memoize, math.combinatorics, editscript |
+| Text | camel-snake-kebab, cuerdas, inflections, clj-fuzzy |
+| Graphs, logic and databases | dependency, loom, datascript, core.logic |
+| Concurrency and systems | core.async, integrant, component, aero, tools.cli |
+
+Every library here also runs on [Jolt](https://github.com/jolt-lang/jolt), a
+Clojure without a JVM. That is the rule for what belongs: a library that Jolt
+cannot run depends too much on Java to compare implementations with, and a
+library in plain Clojure takes its place. So nippy, fipp, specter, manifold,
+data.avl, data.finger-tree, core.rrb-vector, deep-diff2, odoyle-rules, clara-rules,
+asami, zprint and slingshot are not here. DataScript is at 0.16.9, the last
+release whose index is written in Clojure, and SCI at 0.13.53, the one Jolt is
+tested with.
 
 The choice started from the
-[download counts of Clojars](https://repo.clojars.org/stats/all.edn). Left out
-are libraries that mostly talk to a network, a database or a build tool, and
-those only for ClojureScript. Some popular ones that would fit are not here yet:
-clj-time, timbre, component and compojure, for example. Contrib libraries, which are on Maven Central and
+[download counts of Clojars](https://repo.clojars.org/stats/all.edn). Also
+left out are libraries that mostly talk to a network, a database or a build
+tool, and those only for ClojureScript. Contrib libraries, which are on Maven Central and
 have no counts there, and a few smaller libraries were added for the kinds of
 work that the rest did not cover.
 
@@ -80,6 +96,6 @@ To add one, put a `defbench` in the library's namespace:
 Then run `clojure -M:bench --update`, and read the new lines of `expected.edn`
 before you commit them.
 
-Known limits: all benchmarks share one JVM, so earlier ones affect how later
+Known limits: all benchmarks share one process, so earlier ones affect how later
 ones are compiled. Run a benchmark by itself if that matters. There are no
 benchmarks of startup time, memory or many threads.

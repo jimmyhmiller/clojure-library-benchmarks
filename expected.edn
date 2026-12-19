@@ -1,16 +1,20 @@
 ;; Written by clojure -M:bench --update
-{"avl/build" [995 252]
- "avl/ranks" 12033123
+{"aero/read-config" {:profile "cloud", :port 8080, :db {:host "db.example.com", :name "shop"}, :url "jdbc://db.example.com/shop", :limits {:users 100, :orders 100}}
+ "bencode/read" 4797
+ "bencode/write" 8418
  "bidi/match-route" [{:handler :home} {:handler :about} {:route-params {:id "42"}, :handler :user} {:route-params {:id "42", :post "7"}, :handler :post} {:route-params {:id "9"}, :handler :order} nil]
  "bidi/path-for" ["/" "/users/42" "/users/42/posts/7"]
  "camel-snake-kebab/convert" [["first-name" "first_name" "FirstName"] ["http-server" "http_server" "HttpServer"] ["last-updated-at" "last_updated_at" "LastUpdatedAt"] ["user-id" "user_id" "UserId"] ["some-words-here" "some_words_here" "SomeWordsHere"]]
  "camel-snake-kebab/transform-keys" {:first-name 1, :last-name 2, :home-address {:street-name 3, :post-code 4}}
  "cheshire/generate" [41386 497025436]
  "cheshire/parse" [100 "SKU-1455"]
+ "clj-fuzzy/levenshtein" ["amber" "fjord" "meadow" "quartz" "willow"]
  "cljfmt/reformat" [11351 994642882]
  "clout/matches" [{} {:id "42"} {:id "42", :post "7"} {:* "a/b/c.txt"} {:term "blue%20whale"} nil]
  "combinatorics/combinations" 22932
  "combinatorics/permutations" 619640
+ "compojure/handle" [[200 "home"] [200 "user 42"] [200 "order 7"] [201 "7"] [404 "nothing"]]
+ "component/lifecycle" ["local:80/10" false]
  "core-async/fan-in" 54000
  "core-async/ping-pong" 500500
  "core-async/pipeline" 250500
@@ -19,27 +23,29 @@
  "core-logic/append" 41
  "core-logic/money" [9 5 6 7 1 0 8 2]
  "core-match/shapes-area" 455890
+ "core-memoize/lru" [7291829 388]
+ "cuerdas/transform" ["meadow-pebble-kelp-pebble-lagoon-ember" "meadowPebbleKelpPebbleLagoonEmber" "Meadow pebble kelp pebble lagoon ember" "meadow-pebble-kelp-pebble-lagoon-ember" "............meadow pebble kelp pebble lagoon ember"]
  "data-csv/read" [500 ["499" "meadow orchid" "meadow.499@example.com" "lives in \"lagoon\", now" "60"]]
  "data-csv/write" [34265 400200791]
  "data-json/read" [100 "SKU-1455"]
  "data-json/write" [41886 76642126]
- "datascript/aggregate" {"delta" 1193, "ember" 1083, "cedar" 1454, "lagoon" 1590, "fjord" 1757, "harbor" 1709, "basin" 2301, "island" 1489, "amber" 1466, "kelp" 1503, "grove" 1586, "jasper" 1786}
- "datascript/pull" {:city "jasper", :name "delta kelp"}
+ "datascript/aggregate" {"amber" 1466, "basin" 2301, "cedar" 1454, "delta" 1193, "ember" 1083, "fjord" 1757, "grove" 1586, "harbor" 1709, "island" 1489, "jasper" 1786, "kelp" 1503, "lagoon" 1590}
+ "datascript/pull" {:name "delta kelp", :city "jasper"}
  "datascript/query" 43
  "datascript/transact" 4000
- "deep-diff/diff" [21 99]
  "dependency/build-graph" 265
  "dependency/topo-sort" [265 true]
  "edamame/parse" [25 zephyr-24 313]
+ "editscript/diff" 4
+ "editscript/patch" [21 99]
  "enlive/select" [50 "tundra river"]
  "enlive/transform" [3066 722888549]
- "finger-tree/deque" [600 17954950]
- "finger-tree/split" [500 125]
- "fipp/pprint" [15545 960101868]
- "garden/css" [6331 41050801]
+ "expound/explain" [453 837655628]
+ "garden/css" [8413 87112840]
  "hiccup/compiled" [13049 987180947]
  "hiccup/interpreted" [14998 996691352]
  "honeysql/format" [570 758215809]
+ "inflections/plural" [["people" "cities" "boxes" "mice" "orders" "buses" "sheep" "leafs"] ["person" "city" "box" "mouse" "order" "bus" "sheep" "leaf"]]
  "instaparse/create" 9
  "instaparse/parse" (-10)
  "integrant/init" {:port 8080, :handler "db:local/db:local#10"}
@@ -49,8 +55,6 @@
  "malli/decode" {:id 99, :kind :a, :ok true}
  "malli/explain-errors" #:order{:id ["should be an integer"], :status ["should be either :open, :paid or :shipped"]}
  "malli/validate" true
- "manifold/chain" 10000
- "manifold/stream" 125250
  "markdown/to-html" [3558 725481209]
  "meander/match" (+ a (* b (+ c 0)))
  "meander/search" [30 ["amber summit" "SKU-1858"]]
@@ -58,12 +62,11 @@
  "medley/distinct-by" [0 1 2 3 5 7 10 11 13 14 31 35]
  "medley/index-by" [500 "orchid delta"]
  "medley/map-vals" 24125
- "nippy/freeze" 19102
- "nippy/thaw" [100 "SKU-1455"]
- "odoyle-rules/fire" [98 7350]
+ "msgpack/pack" 33122
+ "msgpack/unpack" [100 "SKU-1455"]
  "ordered/map-build" [334 [500 0] 1 400]
  "ordered/set-build" [500 [0 7 14 21 28]]
- "plumbing/graph" 3333/4
+ "plumbing/grouped-map" {"amber" 43, "basin" 53, "cedar" 40, "delta" 34, "ember" 35, "fjord" 41, "grove" 40, "harbor" 49, "island" 37, "jasper" 44, "kelp" 41, "lagoon" 43}
  "plumbing/map-from-keys" 41542250
  "priority-map/queue" [500 9935]
  "reitit/create" 9
@@ -73,22 +76,21 @@
  "ring-codec/form-decode" {"name" "tundra river", "email" "tundra.49@example.com", "note" "50% off & free / été", "age" "68"}
  "ring-codec/form-encode" [4775 88130357]
  "ring-core/middleware" [200 "Amber Cedar:3:dark" ["seen=yes; Path=/; HttpOnly"]]
- "rrb-vector/slices" [10000 2825 7825]
  "schema/check" nil
  "schema/explain-errors" "#:order{:id (not (integer? \"x\")), :status (not (#{:open :paid :shipped} :lost))}"
  "sci/collections" {0 4116, 1 4455, 2 4200, 3 4545, 4 4284, 5 4032, 6 4368}
  "sci/fib" 610
  "selmer/render" [6630 346277825]
+ "spec-tools/coerce" {:id 19, :active true, :kind :a}
  "spec/conform" {:name thing, :doc "About it", :pairs [{:k :a, :v 1} {:k :b, :v 2} {:k :c, :v [3]}]}
  "spec/explain" [[[:order/id] "x"] [[:order/status] :lost]]
  "spec/valid" true
- "specter/select" 2218
- "specter/transform" 2436
  "test-check/passing" {:pass? true, :num-tests 100}
  "test-check/shrinking" [[11]]
+ "tools-cli/parse-opts" [{:port 8080, :host "example.com", :verbosity 3} ["run" "file.txt"] ["Unknown option: \"--what\""] [134 755502826]]
  "tools-reader/read-code" [25 zephyr-24]
  "tools-reader/read-edn" [100 "SKU-1455"]
  "uri/join" ["http://example.com/a/x" "http://example.com/y?z=1" "http://other.com/k" "http://example.com/q"]
  "uri/parse" [["https" "example.com" "8080" "/a/b" {:x "1", :y "two words"}] [nil nil nil "/relative/path" {:q "z"}] ["http" "example.com" nil nil nil] ["mailto" nil nil "someone@example.com" nil]]
- "xforms/by-key" {"delta" 1613, "ember" 1593, "cedar" 1870, "lagoon" 2030, "fjord" 2070, "harbor" 2277, "basin" 2717, "island" 1807, "amber" 1960, "kelp" 1957, "grove" 2059, "jasper" 2172}
+ "xforms/by-key" {"amber" 1960, "basin" 2717, "cedar" 1870, "delta" 1613, "ember" 1593, "fjord" 2070, "grove" 2059, "harbor" 2277, "island" 1807, "jasper" 2172, "kelp" 1957, "lagoon" 2030}
  "xforms/window" 500019}

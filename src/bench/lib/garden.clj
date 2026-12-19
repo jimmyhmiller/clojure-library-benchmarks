@@ -9,4 +9,4 @@
           [:h1 :h2 {:padding (px (* 2 i))}]])))
 
 (defbench css "Write 40 nested rules as CSS"
-  #(checksum (garden/css {:pretty-print? false} rules)))
+  #(checksum (garden/css {:pretty-print? true} rules)))
