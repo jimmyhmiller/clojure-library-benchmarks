@@ -1,0 +1,6 @@
+.cpcache/
+.nrepl-port
+.clj-kondo/
+.lsp/
+/results/
+/target/
