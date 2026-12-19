@@ -65,7 +65,7 @@
                            ;; Only its ClojureScript half needs this
                            :exclusions [tailrecursion/cljs-priority-map]}
   ;; Later releases need Java classes of their own
-  datascript/datascript   {:mvn/version "0.16.9"}
+  datascript/datascript   {:mvn/version "0.17.1"}
   org.clojure/core.logic  {:mvn/version "1.1.1"}
 
   ;; Concurrency and systems

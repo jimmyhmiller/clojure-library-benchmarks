@@ -61,7 +61,7 @@ Clojure without a JVM. That is the rule for what belongs. Most of the
 libraries that Jolt cannot run need Java classes of their own or the insides of
 the JVM's Clojure; others, in plain Clojure, take their place. So nippy, fipp, specter, manifold,
 data.avl, data.finger-tree, core.rrb-vector, deep-diff2, odoyle-rules, clara-rules,
-asami, zprint and slingshot are not here. DataScript is at 0.16.9, the last
+asami, zprint and slingshot are not here. DataScript is at 0.17.1, the last
 release whose index is written in Clojure, and SCI at 0.13.53, the one Jolt is
 tested with.
 
