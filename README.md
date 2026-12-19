@@ -57,9 +57,9 @@ jolt -M:jolt:check
 | Concurrency and systems | core.async, integrant, component, aero, tools.cli |
 
 Every library here also runs on [Jolt](https://github.com/jolt-lang/jolt), a
-Clojure without a JVM. That is the rule for what belongs: a library that Jolt
-cannot run depends too much on Java to compare implementations with, and a
-library in plain Clojure takes its place. So nippy, fipp, specter, manifold,
+Clojure without a JVM. That is the rule for what belongs. Most of the
+libraries that Jolt cannot run need Java classes of their own or the insides of
+the JVM's Clojure; others, in plain Clojure, take their place. So nippy, fipp, specter, manifold,
 data.avl, data.finger-tree, core.rrb-vector, deep-diff2, odoyle-rules, clara-rules,
 asami, zprint and slingshot are not here. DataScript is at 0.16.9, the last
 release whose index is written in Clojure, and SCI at 0.13.53, the one Jolt is
