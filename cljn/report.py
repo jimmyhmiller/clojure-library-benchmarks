@@ -148,11 +148,36 @@ def cross_check(data, directory):
                 libraries=libs, probes=probes, frame_sha256=hashes["frame/pixels.edn"])
 
 
+def native_payload(data):
+    """Publish one Coil snapshot and ClojureNative, including in the raw exports."""
+    pair = ("coil", "cljn")
+    info = {k: v for k, v in data["info"].items() if k not in {"java", "clojure"}}
+    probes = {}
+    for case, result in data["probes"].items():
+        probe = result.copy()
+        probe["expected"] = probe.pop("jvm")
+        probes[case] = probe
+    return dict(
+        info=info, probes=probes, libraries=data["libraries"], rgb=data["rgb"],
+        times={name: {rt: values[rt] for rt in pair} for name, values in data["times"].items()},
+        files={app: {rt: values[rt] for rt in pair} for app, values in data["files"].items()},
+        samples=[row for row in data["samples"] if row["runtime"] in pair],
+        resources=[row for row in data["resources"] if row["runtime"] in pair],
+        linux={k: v for k, v in data["linux"].items() if k not in {"probes", "libraries"}}
+        if data.get("linux") else None,
+    )
+
+
 def write_report(dirs, output, snapshot=None, linux=None):
     data = collect(dirs)
     data["info"]["snapshot"] = snapshot
     if linux:
         data["linux"] = cross_check(data, linux)
+    render(data, output)
+
+
+def render(data, output):
+    data = native_payload(data)
     page = (HERE / "comparison.html.in").read_text()
     if page.count("{{DATA}}") != 1:
         raise ValueError("Expected exactly one data slot")

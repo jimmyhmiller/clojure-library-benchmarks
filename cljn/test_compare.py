@@ -7,11 +7,26 @@ from zipfile import ZipFile
 
 from checks import describe, expose_clj
 from measure import parse
-from report import check_rounds
+from report import check_rounds, native_payload
 from resources import rotated, validate
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_native_report_publishes_only_the_requested_pair(self):
+        values = dict(coil=10, cljn=20, jvm=30)
+        rows = [dict(runtime=key) for key in values]
+        source = dict(info=dict(java="reference", snapshot="current"),
+                      probes={"check": dict(jvm=7, cljn=7)}, libraries={}, rgb="",
+                      times={"fib": values}, files={"hello": values},
+                      resources=rows, samples=rows)
+        report = native_payload(source)
+        self.assertEqual({"snapshot": "current"}, report["info"])
+        self.assertEqual({"expected": 7, "cljn": 7}, report["probes"]["check"])
+        for key in ("resources", "samples"):
+            self.assertEqual(["coil", "cljn"], [row["runtime"] for row in report[key]])
+        for values in (report["times"]["fib"], report["files"]["hello"]):
+            self.assertEqual({"coil": 10, "cljn": 20}, values)
+
     def test_no_partial_duplicate_or_invalid_samples(self):
         first = "RESULT a 1.2e5 1.1e5 133000 2 5\n"
         second = "RESULT b 10 8 11 1024 109\n"

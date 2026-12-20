@@ -16,6 +16,9 @@ bin/compare-cljn all --retry-clj
 ```
 
 A full run writes `comparison.html` in the result directory it prints.
+Keep the report, charts and exports to the latest Coil Clojure build and
+the requested target, ClojureNative. The harness also runs JVM Clojure
+to establish reference answers. The report publishes only the native pair.
 To combine disjoint runs, pass the result directories as arguments to
 `python3 cljn/report.py`. That command writes `results/coil-vs-clojurenative.html`
 by default. Use `-o` to choose another name and `--coil-snapshot` if a
@@ -42,14 +45,25 @@ use parallel processes. The checkout in `JOLT_ROOT` supplies source code only.
 [The December 20 comparison](../reports/coil-vs-clojurenative.html) used
 the following inputs on an M2 Max with 64 GiB of RAM.
 
-- Coil Clojure commit `7283effae7ef02b0171bbf9e76e63456e1bd9566`. The tree
-  matches the local snapshot `288321311543a6a14101a92de9e1e293ec88c88b`.
+- Coil Clojure runtime commit `020a52f19ebfd9870d17ff7a5cfd901da6879fa9`,
+  built with `-O2 --single-module`. The reported executables support
+  runtime compilation. Each file row also lists the size when compiled
+  with `--no-jit`, which removes the compiler from that executable.
 - [ClojureNative’s Apple Silicon release](https://cache.jank-lang.org/jank_0.1-1_aarch64.tar.gz)
   from December 17, 2026. The archive SHA-256 was
   `cd3af7aca7acd4bdfdbaeca028dd006af00a1b45c9cc9bcb7fae8301f9a07736`.
   Compare that digest before reusing the URL, which can change in place.
 - Jolt kernel sources at `6a659debd94be71d91f1e3145d92c8247a985cd9`.
-- Clojure 1.12.8, data.json 2.5.2 and OpenJDK 21.0.1.
+- Reference inputs from Clojure 1.12.8, data.json 2.5.2 and OpenJDK 21.0.1.
+
+The checked-in report uses six fresh builds and three unchanged rebuilds
+for Coil, and five of each for ClojureNative. Build counts differ because
+the ClojureNative binaries and compile logs were available from the same
+toolchain and sources. The fixed-workload measurements use those binaries
+alongside freshly built Coil applications. The C interop programs load
+the same shared library. The report includes three warm rounds with
+0.5 seconds of warmup and a one-second target per case. The Mac was busy,
+so interpret small differences in elapsed time cautiously.
 
 ## What is measured
 
