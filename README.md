@@ -76,8 +76,8 @@ work that the rest did not cover.
 
 - `src/bench/lib/NAME.clj` has the benchmarks of one library, and
   `src/bench/libraries.clj` lists them all.
-- `src/bench/core.clj` does the timing. It uses only `clojure.core` and
-  `System/nanoTime`, so that other implementations of Clojure can run it.
+- `src/bench/core.cljc` does the timing. It uses `System/nanoTime` on the JVM,
+  Jolt and Coil, and the native runtime clock on ClojureNative.
 - `src/bench/data.clj` makes the input from fixed seeds, so it is always the same.
 - `expected.edn` has the result of each benchmark. Every call is compared with
   it, also while measuring, so a fast but wrong answer fails. The comparison is

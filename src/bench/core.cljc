@@ -1,6 +1,6 @@
 (ns bench.core
-  "Defines and times benchmarks. It only needs clojure.core and
-  System/nanoTime, so that any implementation of Clojure can run it.")
+  "Defines and times benchmarks."
+  (:require [clojure.string :as str]))
 
 (def registry
   "Benchmarks in the order of their definition: {:id :doc :setup}."
@@ -17,31 +17,49 @@
   all of its work and return the same small value, which is compared with the
   one in expected.edn."
   [name doc & body]
-  (let [lib (last (.split (str (ns-name *ns*)) "\\."))]
+  (let [lib (last (str/split (str (ns-name *ns*)) #"\."))]
     `(register! {:id ~(str lib "/" name) :doc ~doc :setup (fn [] ~@body)})))
 
 (defn checksum
   "Stands for a long string in a result: its length and an order-sensitive sum."
   [s]
-  (let [^String s s n (.length s)]
-    (loop [i 0 h 7]
-      (if (< i n)
-        (recur (inc i) (rem (+ (* h 31) (long (int (.charAt s i)))) 1000000007))
-        [n h]))))
+  #?(:clj
+     (let [^String s s n (.length s)]
+       (loop [i 0 h 7]
+         (if (< i n)
+           (recur (inc i) (rem (+ (* h 31) (long (int (.charAt s i)))) 1000000007))
+           [n h])))
+     :default
+     ;; ClojureNative counts bytes but seq yields Unicode code points.
+     ;; Match the UTF-16 units used by String.charAt on the JVM.
+     (let [add (fn [h x] (rem (+ (* (cpp/long h) (cpp/long 31)) (cpp/long x)) (cpp/long 1000000007)))]
+       (loop [cs (seq s) n 0 h (long 7)]
+         (if cs
+           (let [x (int (first cs))]
+             (if (< x 65536)
+               (recur (next cs) (inc n) (add h x))
+               (let [v (- x 65536)]
+                 (recur (next cs) (+ n 2)
+                        (add (add h (+ 55296 (quot v 1024))) (+ 56320 (rem v 1024)))))))
+           [n h])))))
 
 ;;; Timing
+
+(defmacro ^:private nano-time []
+  #?(:clj `(System/nanoTime)
+     :default `(cpp/jank.runtime.current_time)))
 
 (defn- time-calls
   "Nanoseconds for n calls. Fails if a call returns anything unexpected."
   [f n expected id]
-  (let [n (long n) start (System/nanoTime)]
+  (let [n (long n) start (nano-time)]
     (loop [i 0]
       (when (< i n)
         (let [x (f)]
           (when-not (= x expected)
             (throw (ex-info (str id " returned something else this time") {:first expected :now x}))))
         (recur (inc i))))
-    (- (System/nanoTime) start)))
+    (- (nano-time) start)))
 
 (defn- calls-per-sample
   "How many calls take about 10 ms, so that the clock does not matter."
@@ -60,12 +78,12 @@
   [{:keys [id setup]} {:keys [warm secs]}]
   (let [f (setup)
         expected (f)
-        warm-end (+ (System/nanoTime) (long (* warm 1e9)))
-        _ (loop [] (when (< (System/nanoTime) warm-end) (time-calls f 1 expected id) (recur)))
+        warm-end (+ (nano-time) (long (* warm 1e9)))
+        _ (loop [] (when (< (nano-time) warm-end) (time-calls f 1 expected id) (recur)))
         n (calls-per-sample f expected id)
-        end (+ (System/nanoTime) (long (* secs 1e9)))
+        end (+ (nano-time) (long (* secs 1e9)))
         samples (loop [out []]
-                  (if (and (>= (System/nanoTime) end) (>= (count out) 5))
+                  (if (and (>= (nano-time) end) (>= (count out) 5))
                     out
                     (recur (conj out (/ (double (time-calls f n expected id)) n)))))
         sorted (vec (sort samples))]
