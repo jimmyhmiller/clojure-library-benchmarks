@@ -1,0 +1,9 @@
+(require '[bench.core :as bench])
+(def expected (read-string (slurp "expected.edn")))
+(require (symbol (str "bench.lib." (slurp "lib.txt"))))
+(println "LOADED")
+(doseq [{:keys [id setup]} @bench/registry]
+  (let [value ((setup))]
+    (println (if (and (contains? expected id) (= (get expected id) value))
+               "PASS" "MISMATCH")
+             id (pr-str value))))

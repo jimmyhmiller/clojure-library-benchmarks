@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Check library compatibility and compare Coil Clojure, ClojureNative and the JVM."""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cljn"))
+
+from builds import c_library, compilation
+from checks import libraries, probes
+from measure import measure, record
+from prepare import KERNELS, ROOT, stage
+from resources import resources
+from report import write_report
+
+CASES = {
+    "ffi": ("interop", ["ffi/one", "ffi/eight", "ffi/batch"]),
+    "json": ("json", ["json/read", "json/write"]),
+    "common": ("common", ["cljn/fib", "cljn/primes", *KERNELS[:-1]]),
+    "sorted": ("common", ["sorted-set-build"]),
+    "scale": ("scale", ["sorted/1000", "sorted/5000", "sorted/10000"]),
+    "ray": ("render", ["cljn/ray"]),
+}
+SUITES = ["libraries", "probes", "resources", *CASES]
+
+
+def capture(*command, cwd=ROOT):
+    return subprocess.check_output(command, cwd=cwd, stderr=subprocess.STDOUT,
+                                   text=True).strip()
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def native_command():
+    binary = os.getenv("CLJN") or shutil.which("cljn") or shutil.which("jank")
+    if not binary:
+        binary = next((ROOT / "target/cljn/binary").glob("*/usr/local/bin/jank"), None)
+    if not binary:
+        sys.exit("Install ClojureNative or set CLJN to its executable.")
+    return [str(Path(shutil.which(str(binary)) or binary).absolute()), "-O3", "--eager"]
+
+
+def inputs(suite, jvm, cwd, out):
+    if suite == "json":
+        expr = """(require '[clojure.data.json :as json] '[bench.data :as data])
+                  (spit "orders.json" (json/write-str data/document))"""
+        filename = "orders.json"
+    elif suite == "ray":
+        expr = """(require 'ray) (spit "pixels.edn" (pr-str (ray/render)))"""
+        filename = "pixels.edn"
+    else:
+        return
+    record([*jvm, "-e", expr], cwd, out / "reference.log")
+    shutil.copy(cwd / filename, out / filename)
+
+
+def build(module, cwd, out, native, coil, jvm):
+    if module == "interop":
+        record(c_library(cwd), cwd, out / "clang.log")
+    commands = {}
+    for runtime, (cmd, exe) in compilation(module, cwd, native, coil).items():
+        record(cmd, cwd, out / f"{runtime}.log")
+        commands[runtime] = [exe]
+    if module != "interop":
+        commands["jvm"] = [*jvm, "-m", "bench." + module]
+    return commands
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("suites", nargs="+", choices=["all", *SUITES])
+    parser.add_argument("--rounds", type=int, help="default 5 for resources, 4 for FFI, 3 for other timings")
+    parser.add_argument("--warm", type=float, default=2)
+    parser.add_argument("--secs", type=float, default=2)
+    parser.add_argument("--jobs", type=int, default=3, help="parallel checks only")
+    parser.add_argument("--retry-clj", action="store_true",
+                        help="also expose .clj-only sources as .cljc on missing modules")
+    args = parser.parse_args()
+    if args.jobs < 1 or (args.rounds is not None and args.rounds < 1):
+        parser.error("jobs and rounds must be positive")
+    if not (0 <= args.warm < math.inf and 0 < args.secs < math.inf):
+        parser.error("warm must be nonnegative and secs positive")
+    suites = SUITES if "all" in args.suites else list(dict.fromkeys(args.suites))
+    native = native_command()
+    home = Path(os.getenv("COIL_CLOJURE_HOME", ROOT.parent / "coil-clojure")).resolve()
+    os.environ["COIL_CLOJURE_HOME"] = str(home)
+    coil = home / "build/clj"
+    if not coil.exists():
+        sys.exit(f"Build Coil Clojure first with make -C {home} build/clj")
+    bench = Path(os.getenv("JOLT_ROOT", ROOT.parent / "jolt")).resolve() / "bench"
+    base = ROOT / "target/cljn"
+    base.mkdir(parents=True, exist_ok=True)
+    start = datetime.now(timezone.utc)
+    cwd = Path(tempfile.mkdtemp(prefix=start.strftime("%Y%m%d-%H%M%S-"), dir=base))
+    out = ROOT / "results" / f"cljn-{cwd.name}"
+    out.mkdir(parents=True)
+    print(f"Results in {out}", flush=True)
+    stage(cwd, bench, suites)
+    cp = []
+    if set(suites) != {"ffi"}:
+        paths = capture("clojure", "-Spath").splitlines()[-1].split(os.pathsep)
+        cp = [str((ROOT / p).resolve()) for p in paths if p != "src"]
+    classpath = os.pathsep.join(["src", *[p for p in cp if any(
+        f"/org/clojure/{lib}/" in p for lib in ("clojure", "spec.alpha", "core.specs.alpha", "data.json"))]])
+    jvm = ["java", "-cp", classpath, "clojure.main"]
+    # The alpha prints its human-readable version in help and exits 1.
+    banner = subprocess.run([native[0], "help"], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True).stdout.strip()
+    metadata = dict(memory=int(capture("sysctl", "-n", "hw.memsize")),
+                    macos=platform.mac_ver()[0], utc=start.isoformat(), args=vars(args), platform=platform.platform(),
+                    cpu=capture("sysctl", "-n", "machdep.cpu.brand_string"),
+                    cljn=capture(*native, "print-binary-version"),
+                    cljn_version=banner.splitlines()[0], cljn_sha256=digest(Path(native[0])),
+                    coil_head=capture("git", "rev-parse", "HEAD", cwd=home),
+                    coil_dirty=bool(capture("git", "status", "--porcelain", cwd=home)),
+                    coil_sha256=digest(coil), java=capture("java", "-version") if cp else None,
+                    classpath=classpath, workdir=str(cwd))
+    if set(suites) & {"probes", "common", "sorted", "scale", "resources"}:
+        metadata["jolt"] = capture("git", "rev-parse", "HEAD", cwd=bench)
+    if "libraries" in suites:
+        libraries(cwd, out / "libraries", native, coil, cp, args.jobs, args.retry_clj)
+    if "probes" in suites:
+        probes(cwd, out / "probes", native, coil, jvm, bench, args.jobs)
+    metadata["sources"] = {str(f.relative_to(cwd)): digest(f)
+                           for f in sorted((cwd / "src").rglob("*")) if f.is_file()}
+    (out / "run.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    if "resources" in suites:
+        inputs("json", jvm, cwd, out / "resources")
+        resources(cwd, out / "resources", native, coil, jvm, args.rounds or 5)
+    built = {}
+    for suite in suites:
+        if suite not in CASES:
+            continue
+        module, names = CASES[suite]
+        if module not in built:
+            inputs(suite, jvm, cwd, out / suite)
+            built[module] = build(module, cwd, out / "build" / module, native, coil, jvm)
+        rounds = args.rounds or (4 if suite == "ffi" else 3)
+        measure(built[module], names, cwd, out / suite, rounds, args.warm, args.secs)
+    if set(suites) == set(SUITES):
+        write_report([out], out / "comparison.html")
+
+
+if __name__ == "__main__":
+    main()

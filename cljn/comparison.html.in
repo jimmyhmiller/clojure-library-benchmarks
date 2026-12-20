@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Coil Clojure vs ClojureNative · Benchmarks on Apple Silicon</title>
+<style>
+:root {
+  color-scheme:light;--paper:#fafaf7;--panel:#fff;--ink:#192822;--muted:#52615d;--line:#d7deda;
+  --tint:#edf2ee;--coil:#006950;--cljn:#a64320;--jvm:#4b5a8b;--coal:#122c27;--mint:#a4f2ce;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+:root.dark {color-scheme:dark;--paper:#13211e;--panel:#182a26;--ink:#f2f5ed;--muted:#afc1ba;--line:#354b46;
+  --tint:#203832;--coil:#82e7bf;--cljn:#ffaf88;--jvm:#b5c4ff;--coal:#10231f}
+*{box-sizing:border-box}
+html{scroll-padding-top:78px}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased}
+a{color:var(--coil);text-underline-offset:3px}
+button,select,input{color:inherit;font:inherit}
+button,select{cursor:pointer}
+button{background:transparent;border:none;text-align:inherit;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #3a9eda;outline-offset:4px}
+.wrap{width:min(1160px,91%);margin:0 auto}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line);z-index:5}
+nav,nav div,.legend,.actions,.flex,.tools,.toggle,.brand{display:flex;align-items:center;gap:16px}
+nav{min-height:61px;justify-content:space-between;font-size:14px;font-weight:560;letter-spacing:-.01em}
+nav a{color:inherit;text-decoration:none}
+nav a:hover,nav button:hover,summary:hover,.name:hover{color:var(--coil);text-decoration:underline;text-underline-offset:4px}
+.brand{font-weight:750;gap:9px}
+.logo{display:inline-flex;gap:3px;align-items:end;transform:skew(-14deg)}
+.logo i{width:6px;height:19px;background:var(--coil)}
+.logo i+i{height:13px;background:var(--cljn)}
+.mode{font-size:21px;line-height:1;width:24px;text-align:center}
+.hero{background:var(--coal);color:#f6fcf6}
+.hero .wrap{padding:68px 0 64px;display:grid;grid-template-columns:1fr .99fr;gap:6%;align-items:center}
+.eyebrow,.num,.caps,th,.metriclabel{font:600 11px/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.eyebrow{color:var(--mint)}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3{line-height:1.08;font-weight:690;letter-spacing:-.045em;text-wrap:balance}
+h1{font-size:clamp(43px,4.8vw,65px);margin:19px 0 21px;letter-spacing:-.057em}
+h1 em{font:italic .75em Georgia;color:var(--mint);letter-spacing:-.03em;padding-right:.08em}
+.hero p{max-width:50ch;color:#dbe7df;font-size:17px;line-height:1.6}
+.hero .meta{margin-top:23px;font:12px/1.75 var(--mono);color:#b2ccc3}
+.legend{font-size:13px;flex-wrap:wrap;gap:6px 18px}
+.legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.dot{display:inline-block;flex-shrink:0;width:9px;height:9px;background:currentColor}
+.coil{color:var(--coil)}.cljn{color:var(--cljn)}.jvm{color:var(--jvm)}
+.hero .coil{color:var(--mint)}.hero .cljn{color:#ffaf86}
+.hero .legend{justify-content:space-between;color:#c7d8d2;font-size:13px;padding-bottom:13px;border-bottom:1px solid #3a534c}
+#highlights{min-width:0}
+.hl{display:grid;align-items:center;grid-template-columns:34% 1fr;gap:4%;padding:15px 0;border-bottom:1px solid #37544b}
+.hl strong{font-weight:610;line-height:1.32;font-size:15px;letter-spacing:-.016em}
+.hl small{font:12px/1.5 var(--mono);color:#b2ccc3;display:block;margin-top:3px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 85px;gap:10px;align-items:center;font:600 13px/1.35 var(--mono);text-align:right}
+.bar+.bar{margin-top:5px}
+.bar div{height:8px;background:rgba(244,255,250,.07);display:flex}
+.bar b{min-width:1px;height:100%;background:currentColor}
+#highlights>small{color:#b2ccc3;display:block;margin-top:12px;font-size:12px}
+main>section{padding:55px 0 60px;border-bottom:1px solid var(--line)}
+.intro{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:6%;margin-bottom:32px;align-items:start}
+.num{color:var(--coil);margin-bottom:10px;font-size:12px}
+h2{font-size:clamp(33px,3.4vw,44px)}
+h3{font-size:23px;font-weight:670;letter-spacing:-.025em}
+h4{font-size:16px;margin-bottom:4px}
+.intro p,.lede{font-size:17px;text-wrap:pretty;line-height:1.62;max-width:66ch}
+.intro p+p,.prose p+p{margin-top:10px}
+small,.help,.note,.sub,.dim{color:var(--muted)}
+.help,.note,.prose,.small{font-size:14px;line-height:1.6}
+.help{margin-top:12px;max-width:95ch}
+.note{margin-top:20px;max-width:96ch}
+.sub{font-size:13px;line-height:1.45;margin-top:3px;font-weight:420}
+code,.value,.code{font-family:var(--mono);font-size:.91em}
+code{overflow-wrap:anywhere}
+.tools{justify-content:space-between;margin:28px 0 13px;flex-wrap:wrap;gap:12px}
+.toggle{background:var(--tint);padding:4px;border-radius:8px;gap:2px;font-size:13px;max-width:100%;flex-wrap:wrap}
+.toggle button{padding:6px 13px;border-radius:5px;font-weight:540}
+.toggle button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #031b121a;font-weight:660}
+.toggle button:hover{color:var(--coil)}
+.panel{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}
+td,th{padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child>td{border-bottom:0}
+th{color:var(--muted);background:var(--tint);letter-spacing:.055em;font-weight:570;font-size:11px;white-space:nowrap}
+td.val,th.val{text-align:right;white-space:nowrap}
+td.val,td.ratio{font:500 14px/1.55 var(--mono);font-variant-numeric:tabular-nums}
+td.best{font-weight:740}
+td.item{width:31%}
+.item strong,.name{font-size:15px;font-weight:620;letter-spacing:-.012em}
+.name{display:flex;align-items:baseline;gap:8px;line-height:1.45}
+.name::before{content:'+';font:16px/1 var(--mono);color:var(--muted)}
+.name[aria-expanded=true]::before{content:'−'}
+.item .name+.sub{margin-left:17px}
+tr.data:hover{background:color-mix(in srgb,var(--tint) 60%,transparent)}
+.ratio{width:25%;min-width:182px}
+.ratio span{font:610 13px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap}
+.ratio span b{font-family:var(--mono);font-weight:610}
+.rule{display:flex;position:relative;width:100%;height:5px;background:var(--tint);margin-top:7px}
+.rule i{position:absolute;display:block;height:100%;background:currentColor}
+.rule:after{content:'';position:absolute;left:50%;width:1px;height:11px;top:-3px;background:var(--muted)}
+.details>td{background:var(--tint);padding:16px 25px}
+.details[hidden]{display:none}
+.details .scroll{max-height:340px}
+.details th{position:sticky;top:0;z-index:1}
+.details table{max-width:850px;font-size:13px;margin-top:4px}
+.details td,.details th{padding:6px 10px 6px 0;font-family:var(--mono);text-transform:none;letter-spacing:0}
+.details td:first-child{font-weight:600}
+.details .help{margin:6px 0}
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:17px 42px;margin:22px 0 0}
+.explain p{color:var(--muted);font-size:14px}
+.callout{border-left:3px solid var(--coil);padding:4px 0 4px 17px;margin-top:23px;font-size:15px;max-width:98ch}
+.highlight{color:var(--coil);font-weight:680}
+.ray{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:20px;margin-top:24px;align-items:center;background:var(--tint);border-radius:10px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
+.ray p{max-width:81ch;font-size:14px;margin-top:5px}
+details{border-top:1px solid var(--line);margin-top:24px}
+summary{padding:17px 0 8px;font-size:17px;font-weight:610;cursor:pointer}
+details .panel{margin-top:12px}
+details>p{margin:8px 0 15px;max-width:90ch}
+pre{font:13px/1.65 var(--mono);margin:14px 0 0;background:var(--coal);color:#f6fcf6;padding:20px 22px;white-space:pre;overflow-x:auto;border-radius:9px}
+pre b{color:var(--mint);font-weight:510}
+.coverage{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.coverage>div{background:var(--panel);padding:22px}
+.coverage strong{font-size:36px;line-height:1.2;letter-spacing:-.04em;display:block;margin:7px 0}
+.coverage p{font-size:14px;color:var(--muted)}
+.caps{letter-spacing:.04em}
+input,select,.action{border:1px solid var(--line);border-radius:7px;padding:9px 12px;font-size:14px;background:var(--panel)}
+.action{display:inline-block;font-weight:580}
+.action:hover{background:var(--tint)}
+.actions{flex-wrap:wrap;gap:10px}
+.flex{flex-wrap:wrap;justify-content:space-between}
+#libraryTable td,#probeTable td{font-size:13px;padding:11px 14px;vertical-align:top}
+#libraryTable td:last-child{width:48%;overflow-wrap:anywhere}
+#libraryTable td:nth-child(2){white-space:nowrap}
+#libraryTable code{font:12px/1.5 var(--mono)}
+#libraryTable .sub{font-size:12px}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:24px 44px}
+.method p,.method li{font-size:14px;max-width:76ch}
+.method a{overflow-wrap:anywhere}
+.metaTable td:first-child{font-weight:630;width:25%}
+.metaTable td:last-child{overflow-wrap:anywhere}
+footer{padding:23px 0 38px;font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:980px){
+  .hero .wrap{grid-template-columns:1fr 1fr;gap:4%;padding:48px 0}
+  .wrap{width:93%}nav div{gap:12px}nav{font-size:13px}.brand{font-size:0;gap:0}
+  h1{font-size:clamp(36px,4.6vw,52px)}.hero p,.intro p{font-size:16px}
+  .hl{grid-template-columns:38% 1fr;gap:2%}.bar{grid-template-columns:minmax(0,1fr) 70px;font-size:12px;gap:6px}
+  td,th{padding:12px}.item .sub{font-size:12px}.ratio{min-width:146px}
+  td.val,.name,.item strong{font-size:14px}
+}
+@media(max-width:730px){
+  html{scroll-padding-top:65px}
+  .wrap{width:91%}.hero .wrap,.intro,.method{grid-template-columns:1fr;gap:22px}
+  .hero .wrap{padding:32px 0}.hero .meta{margin-top:16px}
+  h1{font-size:clamp(36px,8.3vw,56px);margin:15px 0 18px}h2{font-size:34px}
+  nav{gap:10px;min-height:52px;font-size:12px}nav div{gap:15px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  nav .brand,.actions .save{display:none}
+  .hero p,.intro p{font-size:16px}.hl{padding:12px 0}.hl strong{font-size:14px}.hl small{font-size:11px}
+  main>section{padding:35px 0}.intro{margin-bottom:21px;gap:14px}.tools{margin-top:22px}
+  .compare thead{display:none}
+  .compare tr.data{display:grid;grid-template-columns:repeat(var(--rts),minmax(0,1fr));padding:15px 16px;gap:10px 8px}
+  .compare td.item,.compare td.ratio{grid-column:1/-1;width:auto}
+  .compare td{display:block;border:0;padding:0}
+  .compare tr.data+tr.details+tr.data,.compare tr.data+tr.data{border-top:1px solid var(--line)}
+  .compare td.val{text-align:left;font-size:13px}
+  .compare td.val:before{display:block;content:attr(data-rt);font:600 11px/1.7 system-ui,sans-serif}
+  .compare td.ratio{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px}
+  .rule{margin:0;width:42%}
+  .compare .details>td{width:100%;padding:12px 16px;border-top:1px solid var(--line)}
+  .details .scroll{max-width:calc(91vw - 36px)}.details td{display:table-cell;border-bottom:1px solid var(--line);padding:5px 10px 5px 0}
+  .explain{grid-template-columns:1fr;gap:18px}.ray{grid-template-columns:115px 1fr;gap:14px;padding:15px}
+  .coverage{grid-template-columns:1fr}.coverage>div{padding:16px 20px}.coverage strong{font-size:31px}
+  .toggle button{padding:6px 9px}.toggle{font-size:12px}.sub{font-size:12px}
+  #libraryTable,#probeTable{min-width:640px}
+  .metaTable td{font-size:12px;padding:12px 10px}
+  .ray p{grid-column:1/-1}.ray div{display:contents}
+  .ray h4{font-size:15px}pre{font-size:12px}
+}
+@media print{
+  :root,:root.dark{color-scheme:light;--paper:#fff;--panel:#fff;--ink:#111;--muted:#414541;--line:#ccc;--tint:#eee;--coil:#005d46;--cljn:#843a17;--jvm:#46507b}
+  body{font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header,footer,.toggle,button.action,.tools select,.actions{display:none}
+  .wrap{width:100%}.hero .wrap{padding:20px;grid-template-columns:1fr 1fr;gap:14px}.hero p,.intro p{font-size:11pt}
+  h1{font-size:27pt}h2{font-size:23pt}main>section{padding:22px 0}
+  .intro{gap:20px}.hl{padding:9px 0}.hero .meta{font-size:9px}
+  td,th{padding:7px 9px}.item .name,.item strong,.ratio span,td.val,td.ratio{font-size:10pt}
+  .item .sub{font-size:8pt}.ratio{min-width:105px}.name::before{display:none}.item .name+.sub{margin-left:0}
+  h2,h3,.intro,.tools{break-after:avoid}tr,.ray,.coverage,pre,.callout{break-inside:avoid}.panel,.scroll{overflow:visible}
+}
+</style>
+</head>
+<body id="top">
+<header>
+<nav class="wrap" aria-label="Report">
+  <a href="#top" class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span>Native Clojure benchmarks</a>
+  <div><a href="#build">Build</a><a href="#memory">Memory</a><a href="#runtime">Runtime</a><a href="#ffi">C FFI</a><a href="#coverage">Libraries</a><a href="#method">Method</a></div>
+  <div class="actions"><button class="save" data-download="csv">CSV ↓</button><button class="mode" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></div>
+</nav>
+</header>
+<noscript>Open this file in a browser with JavaScript enabled to view the embedded measurements. All data is in this file.</noscript>
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow" id="stamp">Apple Silicon · Local measurements</div>
+      <h1>Coil Clojure<br><em>vs</em> ClojureNative</h1>
+      <p id="intro"></p>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div id="highlights" aria-label="At a glance"></div>
+  </div>
+</div>
+<main class="wrap">
+  <section id="build">
+    <div class="intro">
+      <div><div class="num">01 &nbsp; Compilers</div><h2>Build time and<br>binary size</h2></div>
+      <div><p id="buildText"></p><p class="small dim" id="buildMethod"></p></div>
+    </div>
+    <div class="tools">
+      <h3 id="compileTitle">Compile and link</h3>
+      <div class="toggle" id="compilePicker" role="group" aria-label="Build metric"></div>
+    </div>
+    <div class="panel" id="compile"></div>
+    <p class="help" id="compileNote"></p>
+    <div class="tools">
+      <h3 id="sizeTitle">Files at runtime</h3>
+      <div class="toggle" id="sizePicker" role="group" aria-label="Size metric"></div>
+    </div>
+    <div class="panel" id="sizes"></div>
+    <p class="help" id="sizeNote"></p>
+    <div class="explain">
+      <div><h4>What ships with Coil</h4><p id="coilLibs"></p></div>
+      <div><h4>What ships with ClojureNative</h4><p id="cljnLibs"></p></div>
+    </div>
+    <p class="note">Select a row to inspect the runs or file sizes. Bars right of center favor Coil, left favor ClojureNative. Each table uses its own logarithmic scale for ratios. One MiB equals 1,048,576 bytes.</p>
+  </section>
+  <section id="memory">
+    <div class="intro">
+      <div><div class="num">02 &nbsp; Processes</div><h2>Startup and<br>peak memory</h2></div>
+      <div><p id="memoryText"></p><p class="small dim">Each process completes the same fixed workload. For JVM results, the timer includes starting Java and loading Clojure directly from the classpath.</p></div>
+    </div>
+    <div class="tools"><h3 id="processTitle">Peak resident memory</h3>
+      <div class="toggle" id="processPicker" role="group" aria-label="Process metric"></div>
+    </div>
+    <div class="panel" id="process"></div>
+    <p class="help" id="processNote"></p>
+    <div class="callout" id="launchNote"></div>
+  </section>
+  <section id="runtime">
+    <div class="intro">
+      <div><div class="num">03 &nbsp; Warm code</div><h2>Time per workload</h2></div>
+      <div><p id="runtimeText"></p><p class="small dim">The timer starts after loading and warmup. It includes the result check on every call. Each row uses the median of the fresh-process medians.</p></div>
+    </div>
+    <div class="tools"><h3>Shared workloads</h3>
+      <div class="toggle" id="runtimePicker" role="group" aria-label="Comparison baseline"></div>
+    </div>
+    <div class="panel" id="timings"></div>
+    <p class="help" id="timingNote"></p>
+    <div class="ray">
+      <canvas id="pixels" role="img" width="100" height="56" aria-label="The actual benchmark output, a seeded ray trace of spheres."></canvas>
+      <div><h4>One scene, 16,800 checked color channels</h4>
+      <p>We adapted <a href="https://gist.github.com/jeaye/6312e8f951c9564866a246fdd4dca835">the ClojureNative ray tracer</a> to replay the same random sequence and retain the pixels. Integer division changed the scene on the alpha. Using <code>(/ i 21.0)</code> everywhere reproduced the JVM image exactly. The frame is 100 × 56 pixels, with two samples per pixel and up to ten bounces.</p></div>
+    </div>
+    <details id="scaling" open>
+      <summary>How sorted sets scale with input size</summary>
+      <p class="small" id="scaleText"></p>
+      <div class="panel" id="scaleTable"></div>
+      <div class="callout"><strong>Why the curves differ</strong> &nbsp; ClojureNative’s
+      <a href="https://github.com/clojurenative/clojurenative/blob/5756c34b441a5349dd72b195f1203588ba2bc859/compiler%2Bruntime/src/cpp/jank/runtime/obj/persistent_sorted_set.cpp#L141-L192">persistent sorted set</a>
+      copies the underlying C++ tree before an insert or removal. The tested executable calls the tree copy constructor in both <code>conj</code> and <code>disj</code>. Coil’s persistent AVL tree reuses unchanged branches and replaces nodes along the edited path. Repeated single-item edits make that difference grow with the set.</div>
+      <p class="help">The same function builds sets of shuffled integers, ascending integers and strings, then removes every other integer. The input size is the number of integers in the first set. This row measures that entire sequence.</p>
+    </details>
+    <details><summary>How we compared JSON implementations</summary>
+      <p class="small">All readers receive the same <span id="jsonLength"></span> bytes for 100 nested orders and convert keys to keywords. The write test takes a prebuilt document. Each runtime first proves that its output decodes to the original full data structure. The timed writer compares every result to its own verified string. Escape choices and key order can differ.</p>
+      <p class="small">Coil and ClojureNative use their bundled <code>clojure.data.json</code> implementations. The JVM uses version 2.5.2. These numbers include library differences. The separate compatibility check below requires the original suite’s exact text checksum.</p>
+    </details>
+  </section>
+  <section id="ffi">
+    <div class="intro">
+      <div><div class="num">04 &nbsp; Native interop</div><h2>Calling C</h2></div>
+      <div><p id="ffiText"></p><p class="small dim">Both executables call the same separately compiled C library. Each update depends on the previous result. Every path ends at 4,274,847,786 after 65,536 updates.</p></div>
+    </div>
+    <div class="tools"><h3 id="ffiTitle">Time per update</h3><div class="toggle" id="ffiPicker" role="group" aria-label="C time unit"></div></div>
+    <div class="panel" id="ffiTable"></div>
+    <p class="help">Times include the caller’s loop, conversions and C arithmetic. The batched variant makes 64 calls, each doing 1,024 updates. Its per-update time divides by the full 65,536 updates. This test covers 64-bit integer arguments only.</p>
+    <div class="callout" id="ffiNote"></div>
+    <details><summary>What each compiler calls</summary>
+      <p class="small">Coil resolves symbols through <code>jolt.ffi</code> and marshals arguments through libffi. ClojureNative imports the header and compiles a direct call to the shared-library symbol. Each implementation invokes the same exported function.</p>
+      <pre><b>;; Coil Clojure</b>
+(require '[jolt.ffi :as ffi])
+(ffi/load-library "./libsteps.dylib")
+(ffi/defcfn step-one "step_one" [:long] :long)
+(step-one x)
+
+<b>;; ClojureNative</b>
+(ns bench.interop (:include "steps.h"))
+(cpp/step_one x)
+
+<b>/* Compiled separately with clang -O3 */</b>
+long step_one(long x) {
+    return (1664525L * x + 1013904223L) &amp; 0xffffffffL;
+}</pre>
+    </details>
+  </section>
+  <section id="coverage">
+    <div class="intro">
+      <div><div class="num">05 &nbsp; Portability</div><h2>Which code runs?</h2></div>
+      <div><p id="coverageText"></p><p class="small dim">The library suite was selected for compatibility with Jolt. Many dependencies expect JVM classes or ship only <code>.clj</code> sources. ClojureNative targets C++ interop. These counts describe this particular corpus.</p></div>
+    </div>
+    <div class="coverage" id="totals"></div>
+    <div class="callout" id="checkNote"></div>
+    <details id="libraryDetails">
+      <summary id="librarySummary">See each library</summary>
+      <div class="tools">
+        <input id="search" type="search" autocomplete="off" placeholder="Find a library or error" aria-label="Find library or error">
+        <select id="filter" aria-label="Filter library status"><option value="all">All outcomes</option><option value="loaded">Loaded</option><option value="module">Missing module</option><option value="other">Other failure</option></select>
+        <span id="found" class="small dim" aria-live="polite"></span>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Library results"><table id="libraryTable"></table></div>
+      <p class="help" id="retryNote"></p>
+    </details>
+    <details id="probeDetails">
+      <summary id="probeSummary">See the kernel checks</summary>
+      <p class="small">These probes run the original single-argument kernels with their standard inputs. The JVM supplies the reference result. A different return value can reflect integer width or a different hash function. Only matches entered the timing suite.</p>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Kernel check results"><table id="probeTable"></table></div>
+    </details>
+  </section>
+  <section id="method">
+    <div class="intro">
+      <div><div class="num">06 &nbsp; Reproduction</div><h2>Method and data</h2></div>
+      <div><p>All measurements came from one Mac. Process order rotated between rounds, and timed programs ran one at a time. Differences under 5% are marked close as a reading aid. No statistical significance test was applied.</p></div>
+    </div>
+    <div class="method">
+      <div><h4>Timing protocol</h4><p id="roundsNote"></p></div>
+      <div><h4>Inputs and checks</h4><p>Fibonacci and the lazy prime sieve come from <a href="https://github.com/clojurenative/is-jank-fast-yet/tree/b5e45811604fd5f9c1840d71ea5d5dbc29172153/benches">ClojureNative’s benchmark suite</a>. We use its original inputs. The other kernels come from <a href="https://github.com/jolt-lang/jolt">Jolt</a>. We replaced the outer timing harness and kept the kernel bodies.</p></div>
+      <div><h4>Build boundaries</h4><p>The tools were already installed and dependency caches populated. Each fresh build has a new directory and application cache. Each rebuild repeats the same command with unchanged sources. Compiling the shared C dependency and generating the fixtures are outside both build timers. The JVM runs from source, so it has no native build or size entries.</p></div>
+      <div><h4>Memory boundaries</h4><p>macOS <code>wait4</code> reports maximum resident set size in bytes. RSS includes resident code and shared pages. It differs from heap allocation or long-term retention. For compilation, this is the OS high-water mark for the measured command. Concurrent child peaks are never summed.</p></div>
+    </div>
+    <div class="callout" id="linux" hidden></div>
+    <details open>
+      <summary>Machine and runtime versions</summary>
+      <div class="panel"><table class="metaTable" id="versions"></table></div>
+    </details>
+    <details>
+      <summary>Commands and file fingerprints</summary>
+      <p class="small">From the <code>clojure-library-benchmarks</code> checkout, with both native compilers available and the Jolt bench sources in the sibling checkout, the full comparison runs with one command. The report is saved as <code>comparison.html</code> in the printed results directory.</p>
+      <pre><b># Build both versions, check the answers and measure each suite</b>
+bin/compare-cljn all --retry-clj</pre>
+      <div class="panel"><table class="metaTable" id="hashes"></table></div>
+    </details>
+    <div class="tools">
+      <div><h3>Take the measurements with you</h3><p class="help">The CSV contains the raw observations. Warm times use nanoseconds per full workload, including all 65,536 updates for a C loop. The JSON also includes checks and RGB values.</p></div>
+      <div class="actions"><button class="action" data-download="csv">Timing and memory CSV ↓</button><button class="action" data-download="json">All data JSON ↓</button></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap flex"><span>Coil Clojure &amp; ClojureNative &nbsp;·&nbsp; Apple Silicon</span><a href="#top">Back to top ↑</a></footer>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('data').textContent);
+const {info,times,samples,resources,files,libraries,probes} = data;
+const native = ['coil','cljn'], all = [...native,'jvm'];
+const names = {coil:'Coil',cljn:'ClojureNative',jvm:'JVM'};
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const set = (id,s) => $(id).innerHTML=s;
+const text = (id,s) => $(id).textContent=s;
+const fmt = (v,d=2) => v.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const num = v => fmt(v,0);
+const ns = v => v<1000 ? fmt(v)+' ns' : v<1e6 ? fmt(v/1000)+' µs' : v<1e9 ? fmt(v/1e6)+' ms' : fmt(v/1e9)+' s';
+const mib = v => fmt(v/1048576)+' MiB';
+const ratio = v => fmt(v,v>=100?0:v>=10?1:2)+'×';
+const median = values => {
+  let a = [...values].sort((a,b)=>a-b);
+  if(!a.length) throw Error('Missing observations');
+  return (a[(a.length-1)>>1]+a[a.length>>1])/2;
+};
+const entries = Object.entries;
+const series = (rts,f) => Object.fromEntries(rts.map(rt=>[rt,f(rt)]));
+const pick = (task,app,rt) => resources.filter(r=>r.task===task && r.app===app && r.runtime===rt);
+const metric = (row,key) => key==='cpu' ? (row.user_s+row.system_s)*1e9 : row[key];
+const measurement = (task,app,key,rt) => median(pick(task,app,rt).map(row=>metric(row,key)));
+const compared = (task,app,key='wall_ns',rts=native) => series(rts,rt=>measurement(task,app,key,rt));
+const fileSizes = (app,key) => series(native,rt=>files[app][rt][key]);
+const steps = name => series(native,rt=>times['ffi/'+name][rt]/65536);
+const speed = values => values.cljn/values.coil;
+const apps = {
+  hello:['Hello world','Print a line and exit'],
+  orders:['JSON converter','Read and write all fields'],
+  common:['Compute suite','Nine kernels plus the timer'],
+  interop:['C interop','Three foreign signatures']
+};
+const warmLabels = {
+  'cljn/fib':['Fibonacci','Naive recursion, n = 30'],
+  'cljn/primes':['Lazy prime sieve','Prime at index 500'],
+  'cljn/ray':['Ray tracer','100 × 56 pixels'],
+  'json/read':['JSON read','100 orders, keyword keys'],
+  'json/write':['JSON write','100 prebuilt orders'],
+  'tak':['Takeuchi','Recursive calls, n = 24'],
+  'mandelbrot':['Mandelbrot','200 × 200 grid'],
+  'collections':['Persistent collections','Map and vector updates, n = 30,000'],
+  'seqs':['Lazy sequences','Four pipelines, n = 20,000'],
+  'atom-ops':['Atoms','Five operations, n = 200,000'],
+  'transient-builds':['Transient builds','Vector, map and set, n = 32,768'],
+  'sorted-set-build':['Sorted sets','Build and remove, n = 50,000']
+};
+const tasks = [
+  ['launch','hello','Hello world','Native executable or JVM main'],
+  ['source','script','Hello from source','Direct script invocation'],
+  ['json1','orders','JSON once','One file in and out'],
+  ['json1000','orders','JSON × 1,000','Reuse the input, validate each output'],
+  ['compute','common','Number crunching','Fibonacci, sieve, tak, Mandelbrot'],
+  ['collections','common','Collection updates','Maps, vectors, atoms, transients'],
+  ['seqs','common','Lazy sequences','One complete set of pipelines'],
+  ['foreign','interop','Three C loops','65,536 updates per variant']
+];
+const labels = rts => rts.map(rt=>`<span><i class="dot ${rt}"></i>${names[rt]}</span>`).join('');
+function picker(id,options,initial,draw){
+  const el=$(id);
+  el.innerHTML=entries(options).map(([key,label])=>`<button data-key="${key}">${esc(label)}</button>`).join('');
+  function update(key){
+    el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
+    draw(key,options[key]);
+  }
+  el.addEventListener('click',e=>{const b=e.target.closest('button'); if(b)update(b.dataset.key)});
+  update(initial);
+}
+function ratioCell(v,other,limit){
+  if(v[other]===undefined) return '<td class="ratio dim">—</td>';
+  const r=v[other]/v.coil;
+  const mag=Math.max(r,1/r),winner=r>=1?'coil':other;
+  const close=mag<1.05;
+  const w=50*Math.abs(Math.log2(r))/limit;
+  const left=r>=1?50:50-w;
+  const label=close?'Close':names[winner];
+  return `<td class="ratio ${close?'dim':winner}"><span>${label} <b>${ratio(mag)}</b></span>
+    <div aria-hidden="true" class="rule"><i style="left:${left}%;width:${Math.min(w,50)}%"></i></div></td>`;
+}
+function grid(id,rows,format,opts={}){
+  const other=opts.other||'cljn',rts=opts.rts||all;
+  const limit=Math.max(1,Math.ceil(Math.max(...rows.map(r=>Math.abs(Math.log2((r.v[other]??r.v.coil)/r.v.coil))))));
+  let html=`<table class="compare" aria-label="${esc(opts.label||id)}" style="--rts:${rts.length}">
+    <thead><tr><th>${esc(opts.first||'Workload')}</th>${rts.map(rt=>`<th class="val ${rt}">${names[rt]}</th>`).join('')}
+    <th>${esc(opts.best||'Faster')} · ${names[other]==='JVM'?'vs JVM':'native pair'}</th></tr></thead><tbody>`;
+  rows.forEach(({title,sub,v,details},i)=>{
+    const key=id+'-r'+i;
+    const best=Math.min(...Object.values(v));
+    html+=`<tr class="data"><td class="item"><button class="name" aria-controls="${key}" aria-expanded="false">${esc(title)}</button>
+      <div class="sub">${esc(sub)}</div></td>${rts.map(rt=>`<td class="val ${rt} ${v[rt]===best?'best':''}" data-rt="${names[rt]}">${v[rt]!==undefined?format(v[rt]):'—'}</td>`).join('')}
+      ${ratioCell(v,other,limit)}</tr><tr class="details" id="${key}" hidden><td colspan="${rts.length+2}">${details}</td></tr>`;
+  });
+  set(id,html+'</tbody></table>');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button.name');
+  if(!b)return;
+  const row=$(b.getAttribute('aria-controls'));
+  row.hidden=!row.hidden;
+  b.setAttribute('aria-expanded',String(!row.hidden));
+});
+function more(head,rows,note=''){
+  return `<div class="scroll"><table><thead><tr>${head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map(row=>`<tr>${row.map((v,i)=>`<td class="${i===0?Object.keys(names).find(k=>names[k]===v)||'':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  ${note?`<p class="help">${esc(note)}</p>`:''}`;
+}
+function runRows(task,app,title,sub,field,rts=all){
+  const points=rts.flatMap(rt=>pick(task,app,rt).map(r=>[names[rt],r.round,ns(r.wall_ns),mib(r.rss_bytes),ns(r.user_s*1e9),ns(r.system_s*1e9)]));
+  return {title,sub,v:compared(task,app,field,rts),details:more(['Runtime','Run','Elapsed','Peak RSS','User CPU','System CPU'],points)};
+}
+function warmRow(name,labels,unit=1){
+  const points=samples.filter(r=>r.name===name).sort((a,b)=>all.indexOf(a.runtime)-all.indexOf(b.runtime)||a.round-b.round);
+  return {title:labels[0],sub:labels[1],v:series(Object.keys(times[name]),rt=>times[name][rt]/unit),
+    details:more(['Runtime','Run','Median','Min','p90','Calls / sample','Samples'],
+      points.map(d=>[names[d.runtime],d.round,ns(d.ns/unit),ns(d.minimum/unit),ns(d.p90/unit),num(d.calls),num(d.samples)]),
+      'The median, minimum and 90th percentile refer to sample averages in a single process.')};
+}
+const buildJSON=compared('fresh','orders'), sizeJSON=fileSizes('orders','total');
+const hello=compared('launch','hello','wall_ns',all), jsonPeak=compared('json1000','orders','rss_bytes',all);
+const date=new Date(info.utc[0]).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
+text('stamp',date+'   /   '+info.cpu);
+text('meta','ClojureNative (formerly Jank)  ·  '+num(info.memory/2**30)+' GiB  ·  macOS '+info.macos);
+const wins=Object.keys(warmLabels).filter(k=>speed(times[k])>=1.05).length;
+const smallerJSON=sizeJSON.coil<sizeJSON.cljn?'Coil':'ClojureNative';
+const cLeader=steps('eight').coil<steps('eight').cljn?'Coil':'ClojureNative';
+text('intro',`Coil was at least 5% faster on ${wins} of ${Object.keys(warmLabels).length} shared workloads. ${smallerJSON} produced a smaller JSON program and ${cLeader===smallerJSON?'ran':cLeader+' ran'} the eight-argument C loop faster. We compared the two native builds with JVM Clojure as a reference.`);
+function highlight(title,sub,v,format){
+  const max=Math.max(v.coil,v.cljn);
+  return `<div class="hl"><strong>${title}<small>${sub}</small></strong><div>${native.map(rt=>`<div class="bar ${rt}" aria-label="${names[rt]} ${format(v[rt])}"><div><b style="width:${100*v[rt]/max}%"></b></div>${format(v[rt])}</div>`).join('')}</div></div>`;
+}
+set('highlights',`<div class="legend">${labels(native)}<small style="color:#b2ccc3">Lower is better</small></div>`+
+  highlight('Build time','JSON converter',buildJSON,ns)+
+  highlight('Files at runtime','JSON converter',sizeJSON,mib)+
+  highlight('Peak RSS','1,000 JSON passes',jsonPeak,mib)+
+  highlight('Launch to exit','Hello world',hello,ns)+
+  highlight('C call + loop','8 arguments',steps('eight'),ns)+
+  '<small>Each pair uses its own linear scale. Values are medians, except file size.</small>');
+const bCount=pick('fresh','orders','coil').length;
+text('buildText',`The JSON converter compiled in ${ns(buildJSON.coil)} on Coil and ${ns(buildJSON.cljn)} on ClojureNative. Counting the executable and all non-system libraries it loaded, the programs came to ${mib(sizeJSON.coil)} and ${mib(sizeJSON.cljn)}, respectively.`);
+text('buildMethod',`Each program had ${bCount} fresh builds and ${bCount} unchanged rebuilds per compiler. Both native outputs were checked after every build.`);
+const buildMetrics={
+  fresh:['fresh','wall_ns','Compile and link','Fresh application directory, installed toolchains, warm system caches. Time runs from command launch through process exit.'],
+  rebuild:['rebuild','wall_ns','Unchanged rebuild','The same build command runs again in the same directory with all previous outputs present. Neither application source nor compiler flags changed.'],
+  rss:['fresh','rss_bytes','Peak memory during a fresh build','Peak resident memory reported for the build command. This does not sum the resident sets of parallel tools.'],
+  rebuildrss:['rebuild','rss_bytes','Peak memory during a rebuild','Peak resident memory during the unchanged rebuild.']
+};
+picker('compilePicker',{fresh:'Fresh build',rebuild:'Rebuild',rss:'Fresh RSS',rebuildrss:'Rebuild RSS'},'fresh',key=>{
+  const [task,field,title,note]=buildMetrics[key],mem=field==='rss_bytes';
+  text('compileTitle',title); text('compileNote',note);
+  grid('compile',entries(apps).map(([app,[t,s]])=>runRows(task,app,t,s,field,native)),mem?mib:ns,
+    {first:'Program',rts:native,best:mem?'Lower RSS':'Faster',label:title});
+});
+const sizeNotes={
+  total:'The first fresh executable plus the actual non-system libraries macOS loaded, counted once per program. Debug bundles, compiler caches, source and input data are excluded. Relocating a binary can require updating its library paths.',
+  executable:'The first fresh executable exactly as emitted by the compiler. Shared libraries and separate debug bundles are excluded.',
+  stripped:'Executable only, after stripping local and debug symbols, re-signing and running the copy to verify it still works.',
+  gzip:'Sum of the compressed executable and each non-system library, using gzip level 9 on the original files separately. This estimates transfer size.'
+};
+picker('sizePicker',{total:'With libraries',executable:'Executable',stripped:'Stripped',gzip:'Compressed'},'total',key=>{
+  text('sizeNote',sizeNotes[key]);
+  grid('sizes',entries(apps).map(([app,[title,sub]])=>{
+    const rows=native.flatMap(rt=>{
+      const f=files[app][rt];
+      return [['Executable',f.executable],...f.libraries.map(l=>[l.name,l.bytes]),['With libraries',f.total],
+        ['Stripped executable',f.stripped],['Compressed total',f.gzip]].map(([label,bytes])=>[names[rt],label,num(bytes),mib(bytes)]);
+    });
+    return {title,sub,v:fileSizes(app,key),details:more(['Runtime','Item','Bytes','MiB'],rows)};
+  }),mib,{first:'Program',rts:native,best:'Smaller',label:'File size'});
+});
+for(const rt of native){
+  const deps=files.orders[rt].libraries;
+  text(rt+'Libs',deps.length?
+    `The JSON program loads ${deps.map(l=>l.name).join(', ')}. Together they add ${mib(deps.reduce((a,l)=>a+l.bytes,0))} to the executable.`:
+    'The JSON program loads only macOS system libraries. Its measured distribution size equals the executable size. The C interop program also loads the shared test library.');
+}
+text('memoryText',`For 1,000 conversions of the same JSON document, peak RSS was ${mib(jsonPeak.coil)} on Coil, ${mib(jsonPeak.cljn)} on ClojureNative and ${mib(jsonPeak.jvm)} on the JVM. The program keeps string keys, validates each conversion and writes one final output file.`);
+const launchCount=pick('launch','hello','coil').length,runCount=pick('json1000','orders','coil').length;
+const processMetrics={
+  rss_bytes:['Peak resident memory','Each number is the median of the peaks reported for individual processes. This column includes runtime initialization.'],
+  wall_ns:['Launch through exit','Elapsed time includes starting the process, loading code, completing the work and exiting. This is a separate measurement from warm execution below.'],
+  cpu:['Total CPU time','User and system CPU time added within each process. Multiple threads can consume more CPU time than wall time.']
+};
+picker('processPicker',{rss_bytes:'Peak RSS',wall_ns:'Elapsed',cpu:'CPU time'},'rss_bytes',field=>{
+  const [title,note]=processMetrics[field];text('processTitle',title);text('processNote',note);
+  grid('process',tasks.map(([task,app,t,s])=>runRows(task,app,t,s,field,app==='interop'?native:all)),
+    field==='rss_bytes'?mib:ns,{best:field==='rss_bytes'?'Lower RSS':field==='cpu'?'Less CPU':'Faster',label:title});
+});
+set('launchNote',`<strong>Time to print one line and exit</strong> &nbsp; ${ns(hello.coil)} for Coil, ${ns(hello.cljn)} for ClojureNative and ${ns(hello.jvm)} for the JVM. These are medians across ${launchCount} fresh processes with warm filesystem caches. Each other row uses ${runCount} fresh processes per runtime.`);
+text('jsonLength',num(info.orders_bytes));
+const observations=name=>samples.filter(r=>r.name===name && r.runtime==='coil').length;
+const timingRows=entries(warmLabels).map(([name,label])=>warmRow(name,label));
+const mandel=times.mandelbrot;
+text('runtimeText',`In ClojureNative’s own benchmarks, Coil ran Fibonacci ${ratio(speed(times['cljn/fib']))} as fast and the lazy prime sieve ${ratio(speed(times['cljn/primes']))} as fast. Mandelbrot took ${ns(mandel.coil)} on Coil and ${ns(mandel.cljn)} on ClojureNative.`);
+picker('runtimePicker',{cljn:'Coil vs ClojureNative',jvm:'Coil vs JVM'},'cljn',other=>{
+  grid('timings',timingRows,ns,{other,label:'Warm runtime per workload'});
+  text('timingNote',`Lower times are better. Right of center favors Coil, left favors ${names[other]}. Ratio bars use a log scale within each table. The ratio column compares only the selected pair. A dash means there is no measurement.`);
+});
+const rgb=atob(data.rgb),context=$('pixels').getContext('2d'),img=context.createImageData(100,56);
+for(let i=0;i<5600;i++){
+  for(let k=0;k<3;k++)img.data[4*i+k]=rgb.charCodeAt(i*3+k);
+  img.data[4*i+3]=255;
+}
+context.putImageData(img,0,0);
+const sizes=[1000,5000,10000,50000];
+grid('scaleTable',sizes.map(n=>warmRow(n===50000?'sorted-set-build':'sorted/'+n,[num(n)+' integers','Expected result '+num(11*n/4+1)])),ns,{label:'Sorted-set scaling',first:'Input size'});
+const growth=rt=>times['sorted-set-build'][rt]/times['sorted/10000'][rt];
+text('scaleText',`Increasing the input from 10,000 to 50,000 integers multiplied the time by ${ratio(growth('coil'))} on Coil, ${ratio(growth('cljn'))} on ClojureNative and ${ratio(growth('jvm'))} on the JVM. The 50,000-element row is repeated from the table above. This unusually wide gap is specific to the tested operations and release.`);
+const one=steps('one'),eight=steps('eight'),batch=steps('batch');
+text('ffiText',`ClojureNative completed the single-argument loop ${ratio(one.coil/one.cljn)} as fast as Coil. With eight arguments it ran ${ratio(eight.coil/eight.cljn)} as fast. Moving 1,024 updates into each C call brought the two within ${fmt(100*(Math.max(batch.coil,batch.cljn)/Math.min(batch.coil,batch.cljn)-1),1)}% of one another.`);
+picker('ffiPicker',{step:'Per update',job:'65,536 updates'},'step',key=>{
+  text('ffiTitle',key==='step'?'Time per update':'Time for the whole loop');
+  grid('ffiTable',[['one','One argument','65,536 calls'],['eight','Eight arguments','65,536 calls'],['batch','Batched in C','64 calls × 1,024 steps']].map(([name,t,s])=>
+    warmRow('ffi/'+name,[t,s],key==='step'?65536:1)),ns,{rts:native,first:'Calling convention',label:'Foreign function performance'});
+});
+set('ffiNote',`<strong>Where Coil can gain time</strong> &nbsp; Batching cuts Coil’s elapsed time from ${ns(times['ffi/one'].coil)} to ${ns(times['ffi/batch'].coil)} for the same work. Where batching is impractical, a dedicated compiler path for known C signatures is worth testing.`);
+const libRows=entries(libraries),probeRows=entries(probes),checks=libRows.flatMap(([,r])=>Object.values(r.cases));
+const pass=checks.filter(x=>x==='PASS').length,loaded=libRows.filter(([,r])=>r.loaded).length;
+const group=r=>r.loaded?'loaded':r.reason.startsWith('The module')?'module':'other';
+const missing=libRows.filter(([,r])=>group(r)==='module').length;
+const matched=probeRows.filter(([,r])=>r.cljn===r.jvm).length;
+const mismatch=probeRows.filter(([,r])=>r.cljn!==undefined && r.cljn!==r.jvm).length;
+text('coverageText',`The existing suite has ${checks.length} cases across ${libRows.length} libraries. Coil and the JVM passed every check. ClojureNative loaded ${loaded} of the ${libRows.length} libraries using the original dependency sources. ${missing} loads stopped at a missing module.`);
+set('totals',all.map(rt=>`<div><span class="caps ${rt}">${names[rt]}</span>
+  <strong>${rt==='cljn'?pass:checks.length} / ${checks.length}</strong><p>Exact matches · ${rt==='cljn'?loaded:libRows.length} libraries loaded</p></div>`).join(''));
+if(libraries['data-json']?.cases['data-json/read']==='PASS' && libraries['data-json']?.cases['data-json/write']==='MISMATCH')
+  text('checkNote','The JSON reader passed. The writer produced equivalent JSON with different slash escaping and key order. Its string checksum therefore fails the original test. We measured both operations separately after verifying the complete decoded data.');
+else $('checkNote').hidden=true;
+text('librarySummary','Inspect all '+libRows.length+' libraries and their errors');
+function libraryTable(){
+  const query=$('search').value.trim().toLowerCase(),filter=$('filter').value;
+  const results=libRows.filter(([lib,r])=>(filter==='all'||group(r)===filter)&&([lib,r.reason,r.retry?.reason,...Object.keys(r.cases)].join(' ').toLowerCase().includes(query)));
+  text('found',results.length+' of '+libRows.length+' libraries');
+  const rows=results.map(([lib,r])=>{
+    const cases=entries(r.cases);
+    const successes=cases.filter(([,s])=>s==='PASS').length;
+    const detail=cases.map(([id,s])=>id.split('/')[1]+' · '+s.toLowerCase()).join(', ');
+    const retry=r.retry?`<div class="sub">Exposed .clj files — ${esc(r.retry.reason || Object.values(r.retry.cases).join(', '))}</div>`:'';
+    const status={module:'Missing module',loaded:'Loaded',other:'Failed'}[group(r)];
+    return `<tr><td><strong>${esc(lib)}</strong><div class="sub">${esc(cases.map(([k])=>k.split('/')[1]).join(', '))}</div></td>
+      <td>${successes} / ${cases.length}</td><td>${status}</td><td>${esc(r.reason||detail)}${retry}</td></tr>`;
+  });
+  set('libraryTable',`<thead><tr><th>Library</th><th>Exact</th><th>CLJN</th><th>Result or first error</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="4">No matching libraries.</td></tr>'}</tbody>`);
+}
+$('search').addEventListener('input',libraryTable);$('filter').addEventListener('change',libraryTable);libraryTable();
+const retries=libRows.filter(([,r])=>r.retry);
+text('retryNote',retries.length?`In a separate check, we exposed dependency sources available only as .clj under .cljc names without changing their bodies. ${retries.filter(([,r])=>r.retry.loaded).length} of ${retries.length} retried libraries then loaded. This diagnostic has no effect on the original score.`:'The original score uses the unmodified dependency sources.');
+text('probeSummary',`${probeRows.length} kernel checks · ${matched} matched, ${mismatch} differed, ${probeRows.length-matched-mismatch} failed`);
+set('probeTable','<thead><tr><th>Kernel</th><th>Input</th><th>Coil &amp; JVM</th><th>ClojureNative</th></tr></thead><tbody>'+
+  probeRows.map(([label,v])=>`<tr><td>${esc(label)}</td><td>${num(v.size)}</td><td>${num(v.jvm)}</td>
+    <td class="${v.cljn===v.jvm?'coil':'cljn'}">${esc(v.error || num(v.cljn)+(v.cljn===v.jvm?' · Match':' · Different'))}</td></tr>`).join('')+'</tbody>');
+text('roundsNote',`The harness targets ${info.warm} seconds of warmup and ${info.seconds} seconds of measurement per case, with at least five samples. It batches short calls to about 10 ms. The C loops use ${observations('ffi/one')} processes per runtime and the other workloads use ${observations('cljn/fib')}. The slowest set runs needed considerably more than the target duration per call.`);
+function metaTable(id,rows){
+  set(id,'<tbody>'+rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')+'</tbody>');
+}
+if(data.linux){
+  $('linux').hidden=false;
+  text('linux',`Independent check on Ubuntu 24.04, x86-64. The December 17 ClojureNative release reproduced the same outcomes for all ${checks.length} library cases and all ${probeRows.length} kernel probes. It also matched the full reference image and the three smaller sorted sets. The numbers for speed, memory and file sizes all come from the Mac.`);
+}
+const snapshot=info.snapshot?`Source snapshot <code>${esc(info.snapshot.slice(0,12))}</code>`:
+  `Checkout <code>${esc(info.coil_head.slice(0,12))}</code>${info.coil_dirty?' with local changes':''}`;
+metaTable('versions',[
+  ['Host',esc(info.cpu)+' · '+num(info.memory/2**30)+' GiB · macOS '+esc(info.macos)+' · arm64'],
+  ['Coil Clojure',snapshot+' · <code>build/clj build -m … -o …</code>'],
+  ['ClojureNative',`<a href="https://jank-lang.org/blog/2026-12-11-clojurenative/">Formerly Jank</a> · ${esc(info.cljn_version)} · <code>jank -O3 --eager … compile …</code>`],
+  ['JVM',esc('Clojure '+info.clojure+' · '+info.java.split('\n')[0])+' · <code>java -cp … clojure.main</code>'],
+  ['Jolt kernels',`<code>${esc(info.jolt)}</code>`],
+  ['Measured',esc(date)+' · individual runs on one machine']
+]);
+metaTable('hashes',[
+  ['Coil compiler',info.coil_sha256],['ClojureNative compiler',info.cljn_sha256],
+  ['JSON fixture',info.orders_sha256],['Raw RGB',info.rgb_sha256]
+].map(([label,digest])=>[label+' SHA-256','<code>'+esc(digest)+'</code>']));
+function download(type){
+  let body;
+  if(type==='json')body=JSON.stringify(data,null,2);
+  else{
+    const rows=[...samples.map(r=>({experiment:'warm',...r})),...resources.map(r=>({experiment:'process',...r})),
+      ...entries(files).flatMap(([app,v])=>entries(v).map(([runtime,s])=>({experiment:'sizes',app,runtime,
+        executable_bytes:s.executable,with_libraries_bytes:s.total,stripped_bytes:s.stripped,gzip_bytes:s.gzip})))];
+    const fields=[...new Set(rows.flatMap(Object.keys))];
+    const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    body=[fields.join(','),...rows.map(r=>fields.map(k=>quote(r[k])).join(','))].join('\r\n')+'\r\n';
+  }
+  const url=URL.createObjectURL(new Blob([body],{type:type==='json'?'application/json':'text/csv;charset=utf-8;'}));
+  const a=document.createElement('a');a.href=url;a.download='coil-vs-clojurenative.'+type;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+document.querySelectorAll('[data-download]').forEach(b=>b.addEventListener('click',()=>download(b.dataset.download)));
+const root=document.documentElement;
+function theme(dark){root.classList.toggle('dark',dark);$('theme').setAttribute('aria-pressed',String(dark));}
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+$('theme').addEventListener('click',()=>theme(!root.classList.contains('dark')));
+</script>
+</body>
+</html>

@@ -43,6 +43,14 @@ jolt -M:jolt:bench
 jolt -M:jolt:check
 ```
 
+## Compare Coil and ClojureNative
+
+[Open the HTML comparison](reports/coil-vs-clojurenative.html) or
+[reproduce it locally](cljn/README.md). The runner checks these libraries on
+ClojureNative (formerly Jank), compares matching workloads with Coil and JVM
+Clojure, and measures native builds, startup, peak memory, executable sizes
+and C calls. It generates a self-contained HTML report.
+
 ## Libraries
 
 | Area | Libraries |
