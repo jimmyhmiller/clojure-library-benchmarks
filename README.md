@@ -43,6 +43,14 @@ jolt -M:jolt:bench
 jolt -M:jolt:check
 ```
 
+On [Spool](../spool), the `:spool` alias does the same. It expects the checkout
+in `../spool`:
+
+```sh
+../spool/build/spool -M:spool:bench
+../spool/build/spool -M:spool:check
+```
+
 ## Compare Coil and ClojureNative
 
 [Open the HTML comparison](reports/coil-vs-clojurenative.html) or

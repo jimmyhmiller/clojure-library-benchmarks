@@ -8,10 +8,10 @@ ClojureNative alpha still uses the name `jank` for the command and reader featur
 
 ```sh
 # These are the default sibling checkouts. Set the paths if they differ.
-export COIL_CLOJURE_HOME="$PWD/../coil-clojure"
+export SPOOL_HOME="$PWD/../spool"
 export JOLT_ROOT="$PWD/../jolt"
 # Set CLJN to an executable if neither cljn nor jank is on PATH.
-make -C "$COIL_CLOJURE_HOME" build/clj
+make -C "$SPOOL_HOME" build/spool
 bin/compare-cljn all --retry-clj
 ```
 

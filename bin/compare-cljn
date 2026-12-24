@@ -95,11 +95,11 @@ def main():
         parser.error("warm must be nonnegative and secs positive")
     suites = SUITES if "all" in args.suites else list(dict.fromkeys(args.suites))
     native = native_command()
-    home = Path(os.getenv("COIL_CLOJURE_HOME", ROOT.parent / "coil-clojure")).resolve()
-    os.environ["COIL_CLOJURE_HOME"] = str(home)
-    coil = home / "build/clj"
+    home = Path(os.getenv("SPOOL_HOME", ROOT.parent / "spool")).resolve()
+    os.environ["SPOOL_HOME"] = str(home)
+    coil = home / "build/spool"
     if not coil.exists():
-        sys.exit(f"Build Coil Clojure first with make -C {home} build/clj")
+        sys.exit(f"Build Spool first with make -C {home} build/spool")
     bench = Path(os.getenv("JOLT_ROOT", ROOT.parent / "jolt")).resolve() / "bench"
     base = ROOT / "target/cljn"
     base.mkdir(parents=True, exist_ok=True)

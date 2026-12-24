@@ -87,4 +87,12 @@
      jolt-lang/yaml {:git/url "https://github.com/jolt-lang/yaml" :git/sha "d166b39c9d085adfd992ae3807248f20a4d97df5"}
      jolt-lang/router {:git/url "https://github.com/jolt-lang/router" :git/sha "56187c22b4abe340a426381ba316931fdba7e1ff"}
      jolt-lang/crypto {:git/url "https://github.com/jolt-lang/crypto" :git/sha "b34b9537c37b84a3292551954491651957350cd6"}}
+   :override-deps {org.clojure/core.async {:local/root "jolt/bundled"}}}
+
+  ;; The same for Spool, from its own checkout next to this one.
+  :spool
+  {:extra-deps {spool/time {:local/root "../spool/libs/time"}
+     spool/yaml {:local/root "../spool/libs/yaml"}
+     spool/router {:local/root "../spool/libs/router"}
+     spool/crypto {:local/root "../spool/libs/crypto"}}
    :override-deps {org.clojure/core.async {:local/root "jolt/bundled"}}}}}

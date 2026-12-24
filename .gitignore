@@ -5,3 +5,4 @@
 .lsp/
 /results/
 /target/
+/.spool/cpcache/
